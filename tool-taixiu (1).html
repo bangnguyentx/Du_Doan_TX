@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Tool Tài Xỉu - Sunwin / B52 / Sao789</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f4faff;
+      margin: 0;
+      padding: 30px;
+      text-align: center;
+      color: #333;
+    }
+    h1 { color: #0066cc; margin-bottom: 20px; }
+    .game-section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px auto;
+      max-width: 800px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+    input {
+      width: 350px;
+      padding: 10px;
+      font-size: 15px;
+      border: 2px solid #0066cc;
+      border-radius: 8px;
+      outline: none;
+    }
+    button {
+      padding: 10px 18px;
+      margin: 5px;
+      font-size: 15px;
+      background: #0066cc;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #004d99; }
+    table {
+      width: 100%;
+      margin-top: 15px;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+    th { background: #0066cc; color: #fff; }
+    .tai { color: green; font-weight: bold; }
+    .xiu { color: red; font-weight: bold; }
+    .summary { margin-top: 10px; font-size: 18px; font-weight: bold; }
+    .history-section { margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <h1>TOOL TÀI XỈU BY BẰNG NGUYỄN</h1>
+
+  <!-- Sunwin -->
+  <div class="game-section">
+    <h2>Sunwin 🎲</h2>
+    <input id="sunwinInput" placeholder="Nhập 7-9 số (mã phiên)">
+    <button onclick="analyzeSunwin()">Phân tích</button>
+    <div id="sunwinResult"></div>
+  </div>
+
+  <!-- B52 / HIT.CLUB -->
+  <div class="game-section">
+    <h2>B52 / HIT.CLUB 🔑(B52 ĐANG TRONG THỬ NGHIỆM)</h2>
+    <input id="b52Input" placeholder="Nhập MD5 (32 ký tự hex)">
+    <button onclick="analyzeB52()">Phân tích</button>
+    <div id="b52Result"></div>
+  </div>
+
+  <!-- Sao789 -->
+  <div class="game-section">
+    <h2>Sao789 👑(VIP)</h2>
+    <input id="saoInput" placeholder="Nhập MD5 (32 ký tự hex)">
+    <button onclick="analyzeSao()">Phân tích</button>
+    <div id="saoResult"></div>
+  </div>
+
+  <!-- History -->
+  <div class="game-section history-section">
+    <h2>Lịch sử đánh giá</h2>
+    <table id="historyTable">
+      <tr><th>Game</th><th>MD5 / Phiên</th><th>Dự đoán</th><th>Đúng/Sai</th></tr>
+    </table>
+    <button onclick="exportCSV()">📥 Xuất CSV</button>
+  </div>
+
+  <script>
+    // LocalStorage cho lịch sử
+    let historyData = JSON.parse(localStorage.getItem("txHistory") || "[]");
+    renderHistory();
+
+    // ========== Sunwin ==========
+    function analyzeSunwin() {
+      let val = document.getElementById("sunwinInput").value.trim();
+      let resDiv = document.getElementById("sunwinResult");
+      if (!/^[0-9]{7,9}$/.test(val)) {
+        resDiv.innerHTML = "<p style='color:red'>Mã phiên không hợp lệ!</p>";
+        return;
+      }
+      let digits = val.split("").map(x=>parseInt(x));
+      let sum = digits.reduce((a,b)=>a+b,0);
+      let folded = sum % 16 + 3; // Fold Mod
+      let result = folded <= 10 ? "Xỉu" : "Tài";
+      resDiv.innerHTML = renderResult("Sunwin", val, "AI FM", `Tổng=${sum}, Folded=${folded}`, result);
+    }
+
+    // ========== B52 ==========
+    function analyzeB52() {
+      let md5 = document.getElementById("b52Input").value.trim().toLowerCase();
+      let resDiv = document.getElementById("b52Result");
+      if (!/^[0-9a-f]{32}$/.test(md5)) {
+        resDiv.innerHTML = "<p style='color:red'>MD5 không hợp lệ!</p>";
+        return;
+      }
+      let methods = [];
+
+      // AI Parity
+      let bytes = hexToBytes(md5);
+      let xor = bytes.reduce((a,b)=>a^b,0);
+      methods.push(["AI Parity", `XOR=${xor}`, xor % 2 === 0 ? "Tài" : "Xỉu"]);
+
+      // Odd/Even Hex Count
+      let oddCount = (md5.match(/[13579bdf]/g) || []).length;
+      let evenCount = 32 - oddCount;
+      methods.push(["Odd/Even Hex Count", `Odd=${oddCount}, Even=${evenCount}`, oddCount > evenCount ? "Tài" : "Xỉu"]);
+
+      resDiv.innerHTML = renderTable("B52/HIT.CLUB", md5, methods);
+    }
+
+    // ========== Sao789 ==========
+    function analyzeSao() {
+      let md5 = document.getElementById("saoInput").value.trim().toLowerCase();
+      let resDiv = document.getElementById("saoResult");
+      if (!/^[0-9a-f]{32}$/.test(md5)) {
+        resDiv.innerHTML = "<p style='color:red'>MD5 không hợp lệ!</p>";
+        return;
+      }
+      let primes = ['2','3','5','7','b','d'];
+      let primeCount = md5.split("").filter(c => primes.includes(c)).length;
+      let result = primeCount % 2 === 0 ? "Tài" : "Xỉu";
+      let methods = [["Prime Hex Count", `PrimeCount=${primeCount}`, result]];
+      resDiv.innerHTML = renderTable("Sao789", md5, methods);
+    }
+
+    // ========== Helpers ==========
+    function hexToBytes(hex) {
+      let bytes = [];
+      for (let i = 0; i < hex.length; i+=2) {
+        bytes.push(parseInt(hex.substr(i,2),16));
+      }
+      return bytes;
+    }
+
+    function renderResult(game, val, method, detail, result) {
+      let html = `<table>
+        <tr><th>BOT AI</th><th>Phân tích</th><th>Kết quả</th></tr>
+        <tr><td>${method}</td><td>${detail}</td>
+        <td class="${result==='Tài'?'tai':'xiu'}">${result}</td></tr></table>`;
+      html += `<div class="summary">👉 Kết luận: <span class="${result==='Tài'?'tai':'xiu'}">${result}</span></div>`;
+      html += renderSaveButtons(game,val,result);
+      return html;
+    }
+
+    function renderTable(game, val, methods) {
+      let countTai=0, countXiu=0;
+      let html = "<table><tr><th>BOT AI</th><th>Phân tích</th><th>Kết quả</th></tr>";
+      for (let [name,det,res] of methods) {
+        if (res==="Tài") countTai++; else countXiu++;
+        html += `<tr><td>${name}</td><td>${det}</td><td class="${res==='Tài'?'tai':'xiu'}">${res}</td></tr>`;
+      }
+      html += "</table>";
+      let final = countTai>countXiu ? "Tài" : (countXiu>countTai ? "Xỉu" : "Hòa");
+      html += `<div class="summary">👉 Kết luận chung: <span class="${final==='Tài'?'tai':'xiu'}">${final}</span></div>`;
+      html += renderSaveButtons(game,val,final);
+      return html;
+    }
+
+    function renderSaveButtons(game,val,result) {
+      return `<div>
+        <button onclick="saveHistory('${game}','${val}','${result}','Đúng')">Đúng ✅</button>
+        <button onclick="saveHistory('${game}','${val}','${result}','Sai')">Sai ❌</button>
+      </div>`;
+    }
+
+    // ========== History ==========
+    function saveHistory(game,val,res,judge) {
+      historyData.push({game:game,val:val,res:res,judge:judge});
+      localStorage.setItem("txHistory",JSON.stringify(historyData));
+      renderHistory();
+      alert("Đã lưu kết quả!");
+    }
+
+    function renderHistory() {
+      let table = document.getElementById("historyTable");
+      table.innerHTML = "<tr><th>Game</th><th>MD5 / Phiên</th><th>Dự đoán</th><th>Đúng/Sai</th></tr>";
+      historyData.forEach(h=>{
+        table.innerHTML += `<tr><td>${h.game}</td><td>${h.val}</td><td class="${h.res==='Tài'?'tai':'xiu'}">${h.res}</td><td>${h.judge}</td></tr>`;
+      });
+    }
+
+    function exportCSV() {
+      let csv = "Game,MD5/Phiên,Dự đoán,Đúng/Sai
+";
+      historyData.forEach(h=>{
+        csv += `${h.game},${h.val},${h.res},${h.judge}
+`;
+      });
+      let blob = new Blob([csv], {type:"text/csv"});
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement("a");
+      a.href = url; a.download="lichsu_taixiu.csv";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+  </script>
+</body>
+</html>
